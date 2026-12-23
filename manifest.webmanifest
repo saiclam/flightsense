@@ -1,0 +1,19 @@
+
+{
+  "name": "FlightSense GPS Monitor",
+  "short_name": "FlightSense",
+  "description": "Personal GPS flight monitoring and recording",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
