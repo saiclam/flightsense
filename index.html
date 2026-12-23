@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#08111f">
 <title>FlightSense — Flight Dashboard</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#080d16">
 <style>
 :root{
   --bg:#07111f;--panel:#101d2d;--panel2:#142438;--line:rgba(173,198,224,.13);
@@ -593,6 +595,15 @@ window.FLIGHTSENSE_WEBAPP_URL = "<?= ScriptApp.getService().getUrl() ?>";
   });
   startGPS();
 })();
+</script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("FlightSense offline system ready"))
+      .catch(error => console.error("Service worker error:", error));
+  });
+}
 </script>
 </body>
 </html>
