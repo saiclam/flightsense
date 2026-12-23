@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08111f">
+<title>FlightSense — Flight Dashboard</title>
+<style>
+:root{
+  --bg:#07111f;--panel:#101d2d;--panel2:#142438;--line:rgba(173,198,224,.13);
+  --muted:#91a5bb;--text:#eef5fc;--blue:#69b7ff;--cyan:#63e0d0;
+  --green:#54d69a;--amber:#f3c56b;--red:#ff8585;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17304c 0%,var(--bg) 55%);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+.app{max-width:1440px;margin:auto;padding:22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.brandmark{width:40px;height:40px;border:1px solid #29435f;border-radius:12px;display:grid;place-items:center;background:#10243a;color:var(--blue)}
+.brandmark svg{width:23px;height:23px}
+h1{font-size:19px;letter-spacing:.14em;margin:0;font-weight:750}
+.subbrand{font-size:10px;letter-spacing:.17em;color:var(--muted);margin-top:4px}
+.top-actions{display:flex;gap:9px;align-items:center}
+.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:11px;color:var(--muted);display:flex;gap:7px;align-items:center;background:#0e1a29}
+.dot{width:7px;height:7px;border-radius:50%;background:#77899b}
+.dot.green{background:var(--green);box-shadow:0 0 10px #54d69a88}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,.85fr);gap:16px}
+.panel{background:linear-gradient(160deg,rgba(19,34,52,.97),rgba(12,24,39,.97));border:1px solid var(--line);border-radius:19px;box-shadow:0 16px 45px #0002;overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:17px 18px;border-bottom:1px solid var(--line);gap:12px}
+.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--muted);font-weight:700}
+.panel-title{font-size:14px;font-weight:700;margin-top:5px}
+.map-controls{display:flex;gap:7px;flex-wrap:wrap}
+.small-btn,.mode-btn{border:1px solid var(--line);background:#122338;color:#b6c7d8;border-radius:9px;padding:8px 10px;font-size:11px}
+.small-btn:hover,.mode-btn:hover{border-color:#47749e;color:#fff}
+.mode-btn.active{background:#1b4265;border-color:#397eb8;color:#eaf6ff}
+.map-wrap{padding:12px}
+.map-stage{height:510px;position:relative;border-radius:13px;overflow:hidden;background:#0a1c2c;border:1px solid #20374e}
+.map-art{position:absolute;inset:0;width:100%;height:100%}
+.map-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(3,11,20,.48) 100%);pointer-events:none}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(140,184,218,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(140,184,218,.08) 1px,transparent 1px);background-size:70px 70px;opacity:.45}
+.map-label{position:absolute;color:#8aa4bd;font-size:9px;letter-spacing:.14em;text-shadow:0 1px 4px #06101b}
+.map-label.asia{top:39%;right:15%}.map-label.indian{top:57%;left:35%}.map-label.pacific{top:47%;right:4%}
+.aircraft{position:absolute;left:50%;top:50%;width:39px;height:49px;transform:translate(-50%,-50%) rotate(0deg);filter:drop-shadow(0 0 8px #75c6ff99);z-index:4;transition:transform .45s ease,left .8s ease,top .8s ease}
+.aircraft svg{width:100%;height:100%;display:block}
+.trail{position:absolute;left:50%;top:50%;width:170px;height:90px;border-top:2px solid #66c6ff;transform:translate(-50%,-50%) rotate(-24deg);opacity:.5;border-radius:50%;filter:drop-shadow(0 0 5px #66c6ff)}
+.map-hud{position:absolute;z-index:5;display:flex;gap:7px;flex-direction:column}
+.hud-tl{top:13px;left:13px}.hud-tr{top:13px;right:13px;align-items:flex-end}
+.hud-chip{background:#071522d9;border:1px solid #6d8ca633;border-radius:8px;padding:8px 10px;font-size:10px;color:#c0d1e1;backdrop-filter:blur(8px)}
+.hud-chip strong{color:#fff;font-weight:700}
+.compass{width:48px;height:48px;border:1px solid #8ba8c566;border-radius:50%;background:#071522d9;display:grid;place-items:center;position:relative;color:#dceeff;font-size:9px}
+.compass:before{content:"";position:absolute;top:5px;width:1px;height:7px;background:#7cc5ff}
+.compass b{font-size:10px}
+.map-bottom{position:absolute;bottom:13px;left:13px;right:13px;display:flex;justify-content:space-between;align-items:end;z-index:5;gap:10px}
+.location-chip{background:#071522e8;border:1px solid #6d8ca633;border-radius:9px;padding:9px 11px;font-size:10px;color:#a9bed1;backdrop-filter:blur(8px)}
+.location-chip strong{display:block;color:#edf7ff;font-size:12px;margin-top:4px}
+.zoom{display:flex;flex-direction:column;gap:5px}
+.zoom button{width:31px;height:31px;border-radius:8px;border:1px solid #6d8ca655;background:#071522e8;color:#fff;font-size:17px}
+.map-foot{display:flex;justify-content:space-between;padding:0 5px 5px;color:#758ca3;font-size:10px}
+.right-col{display:flex;flex-direction:column;gap:16px}
+.telemetry{padding:15px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{background:linear-gradient(145deg,#15283d,#102033);border:1px solid var(--line);border-radius:12px;padding:13px;min-height:103px}
+.metric-label{font-size:9px;color:var(--muted);letter-spacing:.12em;font-weight:700}
+.metric-value{font-size:25px;letter-spacing:-.04em;font-weight:650;margin-top:10px;white-space:nowrap}
+.metric-unit{font-size:11px;color:#a2b5c8;margin-left:4px;font-weight:500}
+.metric-note{font-size:9px;color:#7189a1;margin-top:5px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.section-head strong{font-size:13px}
+.status{font-size:9px;letter-spacing:.1em;color:var(--amber);background:#5b48201f;border:1px solid #a17a373f;padding:6px 8px;border-radius:99px}
+.sensor-list{display:grid;gap:9px}
+.sensor-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#b6c7d8}
+.sensor-left{display:flex;align-items:center;gap:8px}
+.sensor-light{width:7px;height:7px;border-radius:50%;background:#64798e}
+.sensor-light.on{background:var(--green);box-shadow:0 0 8px #54d69a88}
+.rec-panel{padding:16px}
+.rec-actions{display:flex;gap:8px;margin-top:14px}
+.primary{background:linear-gradient(135deg,#2388d4,#1768ae);color:#fff;border:0;border-radius:10px;padding:11px 15px;font-weight:700;font-size:11px;flex:1;box-shadow:0 5px 18px #1768ae33}
+.secondary{background:#172a3e;color:#c7d8e8;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:11px}
+.danger{color:#ffaaaa}
+.timer{font-size:23px;font-weight:650;letter-spacing:.04em}
+.rec-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.info-panel{padding:16px}
+.chart-placeholder{height:110px;position:relative;margin-top:12px;border-bottom:1px solid #52677b55;background:repeating-linear-gradient(to bottom,transparent 0 26px,#8099b322 27px)}
+.chart-line{position:absolute;inset:15px 0 8px;width:100%;height:85px}
+.chart-labels{display:flex;justify-content:space-between;color:#748ba2;font-size:9px;margin-top:7px}
+.footer{text-align:center;color:#627b94;font-size:10px;padding:18px 0 5px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.map-stage{height:430px}.right-col{display:grid;grid-template-columns:1fr 1fr}.right-col .telemetry{grid-row:span 2}}
+@media(max-width:620px){.app{padding:13px}.topbar{align-items:flex-start}.top-actions .pill:last-child{display:none}.layout{gap:12px}.map-stage{height:390px}.panel-head{padding:14px}.right-col{display:flex}.bottom-grid{grid-template-columns:1fr}.metric{min-height:93px}.metric-value{font-size:22px}.map-controls{justify-content:flex-end}.map-controls .small-btn{padding:7px 8px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brandmark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2.5v19M4.5 12h15M12 2.5l-2 6.2-5.5 3.3 5.5 1.3 2 8.2 2-8.2 5.5-1.3-5.5-3.3-2-6.2Z"/></svg>
+      </div>
+      <div><h1>FLIGHTSENSE</h1><div class="subbrand">PERSONAL FLIGHT MONITOR</div></div>
+    </div>
+    <div class="top-actions">
+      <button class="small-btn" id="refreshBtn" title="Refresh GPS connection" aria-label="Refresh GPS connection">↻ Refresh</button>
+      <button class="small-btn" id="backendBtn" title="Configure Google Apps Script backend">⚙ Backend</button>
+      <div class="pill"><span class="dot" id="gpsDot"></span><span id="gpsTop">GPS NOT CONNECTED</span></div>
+      <div class="pill"><span class="dot" id="syncDot"></span><span id="syncTop">LOCAL ONLY</span></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">01 / NAVIGATION</div><div class="panel-title">Live position map</div></div>
+          <div class="map-controls">
+            <button class="mode-btn active" id="northMode">North up</button>
+            <button class="mode-btn" id="trackMode">Track up</button>
+            <button class="small-btn" id="centerBtn">◎ Re-centre</button>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <div class="map-stage" id="mapStage">
+            <svg class="map-art" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-label="Decorative world map illustration">
+              <defs>
+                <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#7194ad" opacity=".18"/></pattern>
+                <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102c43"/><stop offset="1" stop-color="#081725"/></linearGradient>
+              </defs>
+              <rect width="1000" height="560" fill="url(#sea)"/>
+              <rect width="1000" height="560" fill="url(#dots)"/>
+              <g stroke="#70a1c1" stroke-opacity=".15" stroke-width="1" fill="none">
+                <path d="M0 140H1000M0 280H1000M0 420H1000M200 0V560M400 0V560M600 0V560M800 0V560"/>
+                <ellipse cx="500" cy="280" rx="440" ry="180"/><ellipse cx="500" cy="280" rx="260" ry="180"/>
+              </g>
+              <g fill="#294c5c" stroke="#50788b" stroke-width="1.5" stroke-opacity=".55">
+                <path d="M76 111l38-34 65-13 31 19 53-3 30 28-14 30-36 7-13 32-31 15-13 40-34 15-26-19-26-2-21-37-31-15-11-37z"/>
+                <path d="M244 251l34 12 25 36-7 46-24 39-8 56-25 39-20-35-3-47-19-41 5-49z"/>
+                <path d="M430 105l39-22 45 8 28-20 53 15 20 27 54 4 32 31-17 27-41 4-13 26-34 9-25 34-37-13-24-34-42-8-27-32-41-12z"/>
+                <path d="M523 258l46-22 47 15 35 39-9 46-25 35-11 51-33 37-29-21-13-50-30-37-4-54z"/>
+                <path d="M686 347l45-18 58 9 37 28-13 30-52 9-44-16-33-22z"/>
+                <path d="M780 130l38-22 55 14 27 36-26 23-45-9-39 10-23-23z"/>
+                <path d="M876 228l22-9 24 18-7 25-25 3-18-16z"/>
+              </g>
+              <g fill="#8eb4c5" opacity=".48" font-family="sans-serif" font-size="11" letter-spacing="2">
+                <text x="105" y="300">PACIFIC OCEAN</text><text x="365" y="440">INDIAN OCEAN</text><text x="730" y="285">PACIFIC OCEAN</text>
+              </g>
+            </svg>
+            <div class="map-grid"></div><div class="map-vignette"></div>
+            <div class="map-label asia">ASIA</div><div class="map-label indian">INDIAN OCEAN</div><div class="map-label pacific">PACIFIC</div>
+            <div class="map-hud hud-tl">
+              <div class="hud-chip">MAP MODE <strong id="mapModeLabel">NORTH UP</strong></div>
+              <div class="hud-chip">POSITION <strong id="positionState">WAITING FOR GPS</strong></div>
+            </div>
+            <div class="map-hud hud-tr">
+              <div class="compass"><b id="compassText">N</b></div>
+              <div class="hud-chip">HEADING <strong id="mapHeading">---°</strong></div>
+            </div>
+            <div class="trail" id="trail"></div>
+            <div class="aircraft" id="aircraft" aria-label="Aircraft current location marker">
+              <svg viewBox="0 0 48 60" xmlns="http://www.w3.org/2000/svg">
+                <path d="M24 2.5 C22.2 2.5 21.2 5.1 20.7 9.5 L18.2 25.2 L3.5 33.1 C1.8 34 1.5 36.3 3.3 37.2 L18 34.4 L20.2 48.2 L14.8 53.1 L14.8 55.5 L24 53.4 L33.2 55.5 L33.2 53.1 L27.8 48.2 L30 34.4 L44.7 37.2 C46.5 36.3 46.2 34 44.5 33.1 L29.8 25.2 L27.3 9.5 C26.8 5.1 25.8 2.5 24 2.5Z" fill="#f3f8ff" stroke="#a9d9ff" stroke-width="1"/>
+              </svg>
+            </div>
+            <div class="map-bottom">
+              <div class="location-chip">CURRENT COORDINATES<strong id="coords">Waiting for location permission</strong></div>
+              <div class="zoom"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
+            </div>
+          </div>
+          <div class="map-foot"><span>Illustrative map · GPS position will be plotted when available</span><span id="accuracyText">Accuracy: --</span></div>
+        </div>
+      </section>
+
+      <aside class="right-col">
+        <section class="panel">
+          <div class="panel-head"><div><div class="eyebrow">02 / TELEMETRY</div><div class="panel-title">Live flight monitor</div></div><span class="status" id="telemetryStatus">STANDBY</span></div>
+          <div class="telemetry">
+            <div class="metrics">
+              <div class="metric"><div class="metric-label">ALTITUDE</div><div class="metric-value" id="altitude">--<span class="metric-unit">m</span></div><div class="metric-note">GPS altitude</div></div>
+              <div class="metric"><div class="metric-label">GROUND SPEED</div><div class="metric-value" id="speed">--<span class="metric-unit">km/h</span></div><div class="metric-note">GPS ground speed</div></div>
+              <div class="metric"><div class="metric-label">HEADING</div><div class="metric-value" id="heading">---<span class="metric-unit">°</span></div><div class="metric-note">Course over ground</div></div>
+              <div class="metric"><div class="metric-label">VERTICAL SPEED</div><div class="metric-value" id="verticalSpeed">--<span class="metric-unit">m/s</span></div><div class="metric-note">Estimated from GPS altitude</div></div>
+              <div class="metric"><div class="metric-label">PRESSURE</div><div class="metric-value" id="pressure">--<span class="metric-unit">hPa</span></div><div class="metric-note">Not exposed by standard browser API</div></div>
+              <div class="metric"><div class="metric-label">GPS ACCURACY</div><div class="metric-value" id="accuracy">--<span class="metric-unit">m</span></div><div class="metric-note">Horizontal accuracy</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><div class="eyebrow">03 / SENSORS</div><div class="panel-title">Device status</div></div></div>
+          <div class="telemetry">
+            <div class="sensor-list">
+              <div class="sensor-row"><span class="sensor-left"><i class="sensor-light" id="gpsLight"></i> GPS location</span><span id="gpsStatus">Not started</span></div>
+              <div class="sensor-row"><span class="sensor-left"><i class="sensor-light" id="motionLight"></i> Device orientation</span><span id="motionStatus">Awaiting permission</span></div>
+              <div class="sensor-row"><span class="sensor-left"><i class="sensor-light"></i> Barometer</span><span>Unavailable in standard web API</span></div>
+              <div class="sensor-row"><span class="sensor-left"><i class="sensor-light"></i> Local data storage</span><span>Browser storage ready</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel rec-panel">
+          <div class="section-head"><strong>Flight recorder</strong><span class="status" id="recordStatus">NOT RECORDING</span></div>
+          <div class="timer" id="timer">00:00:00</div><div class="rec-sub" id="recordSub">Start a session to collect GPS samples.</div>
+          <div class="rec-actions">
+            <button class="primary" id="recordBtn">Start recording</button>
+            <button class="secondary" id="syncBtn">Sync now</button>
+            <button class="secondary" id="exportBtn">Export CSV</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px;color:#8198af;font-size:10px"><span>Samples saved this session</span><strong id="sampleCount" style="color:#eaf4ff">0</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px;color:#8198af;font-size:10px"><span>Cloud sync</span><strong id="syncInfo" style="color:#eaf4ff">Checking local database…</strong></div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="bottom-grid">
+      <section class="panel info-panel">
+        <div class="section-head"><strong>Altitude profile</strong><span class="eyebrow">LIVE SESSION</span></div>
+        <div class="chart-placeholder"><svg class="chart-line" viewBox="0 0 500 100" preserveAspectRatio="none"><path d="M0 82 L500 82" stroke="#6aa8d2" stroke-opacity=".08" fill="none"/><path d="M0 75 L500 75" stroke="#6aa8d2" stroke-opacity=".08" fill="none"/><path id="altitudePath" d="M0 78" fill="none" stroke="#6bbcff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="chart-labels"><span>Start</span><span>Altitude (GPS)</span><span>Now</span></div>
+      </section>
+      <section class="panel info-panel">
+        <div class="section-head"><strong>Session summary</strong><span class="eyebrow">CURRENT FLIGHT</span></div>
+        <div class="sensor-list">
+          <div class="sensor-row"><span>Elapsed time</span><strong id="summaryTime">00:00:00</strong></div>
+          <div class="sensor-row"><span>Distance travelled</span><strong id="distance">0.00 km</strong></div>
+          <div class="sensor-row"><span>Maximum altitude</span><strong id="maxAltitude">-- m</strong></div>
+          <div class="sensor-row"><span>Last GPS update</span><strong id="lastUpdate">Never</strong></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="footer">FLIGHTSENSE · HTML PROTOTYPE · SENSOR VALUES ARE ONLY SHOWN WHEN PROVIDED BY THE DEVICE</div>
+</div>
+<script>
+// Injected by Google Apps Script when served as the FlightSense web app.
+window.FLIGHTSENSE_WEBAPP_URL = "<?= ScriptApp.getService().getUrl() ?>";
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const DB_NAME = "FlightSenseDB";
+  const DB_VERSION = 1;
+  const BACKEND_KEY = "flightsense_backend_url_v1";
+  // When hosted by Apps Script, automatically remember this deployment as the sync endpoint.
+  if (!localStorage.getItem(BACKEND_KEY) && window.FLIGHTSENSE_WEBAPP_URL) {
+    localStorage.setItem(BACKEND_KEY, window.FLIGHTSENSE_WEBAPP_URL);
+  }
+  let db = null, dbReady = null;
+  let watchId = null, recording = false, startedAt = null, timerHandle = null;
+  let samples = [], lastPosition = null, totalDistance = 0, maxAltitude = null, maxSpeed = 0;
+  let currentFlightId = null, sampleIndex = 0, saveQueue = Promise.resolve();
+  let mapMode = "north", currentHeading = 0, zoom = 1, syncInProgress = false;
+
+  const fmt = (n, digits=1) => Number.isFinite(n) ? n.toFixed(digits) : "--";
+  const timeText = seconds => {
+    const safe = Math.max(0, Math.floor(seconds || 0));
+    const h = Math.floor(safe/3600), m = Math.floor(safe%3600/60), s = safe%60;
+    return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");
+  };
+  const makeId = () => `FS-${new Date().toISOString().replace(/[-:.TZ]/g,"").slice(0,14)}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
+
+  function openDatabase() {
+    return new Promise((resolve,reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = event => {
+        const database = event.target.result;
+        if (!database.objectStoreNames.contains("flights")) database.createObjectStore("flights", {keyPath:"id"});
+        if (!database.objectStoreNames.contains("samples")) {
+          const store = database.createObjectStore("samples", {keyPath:"id"});
+          store.createIndex("flightId", "flightId", {unique:false});
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open local database"));
+      request.onblocked = () => reject(new Error("Database is blocked by another FlightSense tab"));
+    });
+  }
+  function dbRequest(storeName, mode, operation) {
+    return new Promise((resolve,reject) => {
+      if (!db) return reject(new Error("Local database is not ready"));
+      const tx = db.transaction(storeName, mode);
+      const store = tx.objectStore(storeName);
+      let request;
+      try { request = operation(store); } catch (error) { reject(error); return; }
+      let result;
+      if (request) {
+        request.onsuccess = () => { result = request.result; };
+        request.onerror = () => reject(request.error);
+      }
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error || new Error("Database transaction failed"));
+      tx.onabort = () => reject(tx.error || new Error("Database transaction aborted"));
+    });
+  }
+  const dbPut = (store,value) => dbRequest(store,"readwrite",s=>s.put(value));
+  const dbGetAll = store => dbRequest(store,"readonly",s=>s.getAll());
+  function dbGetSamples(flightId) {
+    return new Promise((resolve,reject) => {
+      const tx=db.transaction("samples","readonly");
+      const request=tx.objectStore("samples").index("flightId").getAll(IDBKeyRange.only(flightId));
+      request.onsuccess=()=>resolve(request.result.sort((a,b)=>a.index-b.index));
+      request.onerror=()=>reject(request.error);
+    });
+  }
+  function setSyncStatus(message, online=false) {
+    $("syncInfo").textContent=message;
+    $("syncTop").textContent=online?"CLOUD CONNECTED":"LOCAL ONLY";
+    $("syncDot").classList.toggle("green",online);
+  }
+  function setSensor(light,status,on,text) {
+    $(light).classList.toggle("on",on); $(status).textContent=text;
+  }
+  const haversine = (a,b) => {
+    const R=6371, rad=x=>x*Math.PI/180;
+    const dLat=rad(b.latitude-a.latitude), dLon=rad(b.longitude-a.longitude);
+    const x=Math.sin(dLat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dLon/2)**2;
+    return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+  };
+  function updateHeading(deg) {
+    if (!Number.isFinite(deg)) return;
+    currentHeading = ((deg%360)+360)%360;
+    $("heading").innerHTML = `${Math.round(currentHeading)}<span class="metric-unit">°</span>`;
+    $("mapHeading").textContent = `${Math.round(currentHeading)}°`;
+    $("aircraft").style.transform = `translate(-50%,-50%) rotate(${currentHeading}deg)`;
+    $("compassText").textContent = ["N","NE","E","SE","S","SW","W","NW"][Math.round(currentHeading/45)%8];
+    if(mapMode==="track") $("mapStage").querySelector(".map-art").style.transform=`scale(${zoom}) rotate(${-currentHeading}deg)`;
+  }
+  function updatePosition(position) {
+    const c=position.coords, now=new Date(position.timestamp);
+    const previous=lastPosition;
+    let verticalSpeed=null;
+    if (recording && previous) {
+      const d=haversine(previous,c);
+      if (d<5) totalDistance += d;
+      const dt=(position.timestamp-previous.timestamp)/1000;
+      if(dt>0 && Number.isFinite(c.altitude) && Number.isFinite(previous.altitude)) verticalSpeed=(c.altitude-previous.altitude)/dt;
+    }
+    const sample={
+      timestamp:now.toISOString(), latitude:c.latitude, longitude:c.longitude,
+      altitude:c.altitude, speed:c.speed, heading:c.heading, accuracy:c.accuracy,
+      altitudeAccuracy:c.altitudeAccuracy, verticalSpeed
+    };
+    lastPosition={...sample,timestamp:position.timestamp};
+    if (Number.isFinite(c.altitude)) {
+      $("altitude").innerHTML=`${fmt(c.altitude,0)}<span class="metric-unit">m</span>`;
+      if(recording) maxAltitude=maxAltitude===null?c.altitude:Math.max(maxAltitude,c.altitude);
+      $("maxAltitude").textContent=maxAltitude===null?"-- m":`${fmt(maxAltitude,0)} m`;
+    }
+    if (Number.isFinite(c.speed) && c.speed>=0) {
+      $("speed").innerHTML=`${fmt(c.speed*3.6,1)}<span class="metric-unit">km/h</span>`;
+      if(recording) maxSpeed=Math.max(maxSpeed,c.speed*3.6);
+    }
+    if (Number.isFinite(c.heading) && c.heading>=0) updateHeading(c.heading);
+    if (Number.isFinite(c.accuracy)) {
+      $("accuracy").innerHTML=`${fmt(c.accuracy,0)}<span class="metric-unit">m</span>`;
+      $("accuracyText").textContent=`Accuracy: ±${fmt(c.accuracy,0)} m`;
+    }
+    if(Number.isFinite(verticalSpeed)) $("verticalSpeed").innerHTML=`${fmt(verticalSpeed,1)}<span class="metric-unit">m/s</span>`;
+    $("coords").textContent=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+    $("positionState").textContent="GPS FIX RECEIVED";
+    $("gpsTop").textContent="GPS CONNECTED"; $("gpsDot").classList.add("green");
+    $("gpsStatus").textContent="Receiving fixes"; $("gpsLight").classList.add("on");
+    $("telemetryStatus").textContent="GPS ACTIVE"; $("lastUpdate").textContent=now.toLocaleTimeString();
+    $("distance").textContent=`${totalDistance.toFixed(2)} km`;
+    if (recording && currentFlightId) {
+      sample.index=sampleIndex++;
+      sample.flightId=currentFlightId;
+      samples.push(sample);
+      $("sampleCount").textContent=samples.length;
+      updateAltitudeGraph();
+      // Queue each fix immediately so a page refresh is less likely to lose it.
+      saveQueue=saveQueue.then(()=>dbPut("samples",{...sample,id:`${currentFlightId}_${sample.index}`}))
+        .catch(error=>{console.error(error);setSyncStatus("Local save error — export a backup",false);});
+    }
+  }
+  function updateAltitudeGraph(){
+    const vals=samples.map(s=>s.altitude).filter(Number.isFinite);
+    if(vals.length<2)return;
+    const min=Math.min(...vals), max=Math.max(...vals), range=Math.max(1,max-min);
+    const points=vals.slice(-60).map((v,i,a)=>{
+      const x=i/(Math.max(1,a.length-1))*500, y=88-((v-min)/range)*70;
+      return `${i===0?"M":"L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(" ");
+    $("altitudePath").setAttribute("d",points);
+  }
+  function updateTimer(){
+    if(!startedAt)return;
+    const seconds=Math.floor((Date.now()-startedAt)/1000);
+    $("timer").textContent=timeText(seconds); $("summaryTime").textContent=timeText(seconds);
+  }
+  function startGPS(){
+    if(!( "geolocation" in navigator)){alert("This browser does not support geolocation.");return;}
+    if(!window.isSecureContext && location.hostname!=="localhost" && location.protocol!=="file:"){
+      alert("GPS access requires HTTPS or localhost.");return;
+    }
+    $("gpsStatus").textContent="Requesting permission…";
+    watchId=navigator.geolocation.watchPosition(updatePosition,err=>{
+      $("gpsStatus").textContent=err.code===1?"Permission denied":err.code===2?"Position unavailable":"GPS timeout";
+      $("gpsTop").textContent="GPS UNAVAILABLE"; $("positionState").textContent="NO GPS FIX";
+      $("telemetryStatus").textContent="GPS UNAVAILABLE";
+    },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  }
+  function stopGPS(){
+    if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+    $("gpsStatus").textContent="Stopped";$("gpsTop").textContent="GPS STOPPED";
+    $("gpsDot").classList.remove("green");$("gpsLight").classList.remove("on");$("telemetryStatus").textContent="STANDBY";
+  }
+  function refreshGPS(){
+    if(!( "geolocation" in navigator)){alert("This browser does not support geolocation.");return;}
+    if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+    $("gpsStatus").textContent="Refreshing…";$("gpsTop").textContent="REFRESHING GPS";
+    $("positionState").textContent="WAITING FOR NEW GPS FIX";$("gpsDot").classList.remove("green");$("gpsLight").classList.remove("on");
+    startGPS();
+  }
+  async function startRecording(){
+    await dbReady;
+    if(!watchId) startGPS();
+    recording=true; startedAt=Date.now(); samples=[]; totalDistance=0; maxAltitude=null; maxSpeed=0; lastPosition=null; sampleIndex=0; saveQueue=Promise.resolve();
+    currentFlightId=makeId();
+    const flight={id:currentFlightId,startTime:new Date(startedAt).toISOString(),endTime:null,durationSeconds:0,distanceKm:0,maxAltitude:null,maxSpeed:0,totalSamples:0,status:"recording",interrupted:false};
+    await dbPut("flights",flight);
+    $("recordStatus").textContent="RECORDING";$("recordStatus").style.color="var(--green)";
+    $("recordBtn").textContent="Stop recording";$("recordSub").textContent="Saving GPS samples to this browser as they arrive.";
+    $("sampleCount").textContent="0";$("distance").textContent="0.00 km";$("maxAltitude").textContent="-- m";
+    setSyncStatus("Recording locally · cloud sync after stop",false);
+    timerHandle=setInterval(updateTimer,500);
+  }
+  async function stopRecording(){
+    recording=false;clearInterval(timerHandle);timerHandle=null;updateTimer();
+    await saveQueue;
+    const end=Date.now();
+    const flight={id:currentFlightId,startTime:new Date(startedAt).toISOString(),endTime:new Date(end).toISOString(),durationSeconds:Math.floor((end-startedAt)/1000),distanceKm:Number(totalDistance.toFixed(4)),maxAltitude,maxSpeed:Number(maxSpeed.toFixed(2)),totalSamples:samples.length,status:"pending",interrupted:false};
+    await dbPut("flights",flight);
+    $("recordStatus").textContent="SAVED LOCALLY";$("recordStatus").style.color="var(--cyan)";
+    $("recordBtn").textContent="Start new session";$("recordSub").textContent=`${samples.length} GPS samples saved on this device.`;
+    setSyncStatus("Flight saved locally · waiting to sync",false);
+    currentFlightId=null;
+    if(navigator.onLine) syncPendingFlights();
+  }
+  function uploadThroughForm(url,payload){
+    return new Promise((resolve,reject)=>{
+      const nonce=`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const frameName=`fs_upload_${nonce.replace(/[^a-zA-Z0-9_]/g,"")}`;
+      const iframe=document.createElement("iframe"); iframe.name=frameName; iframe.style.display="none";
+      const form=document.createElement("form"); form.method="POST"; form.action=url; form.target=frameName; form.style.display="none";
+      const input=document.createElement("input"); input.type="hidden"; input.name="payload";
+      input.value=JSON.stringify({type:"FLIGHTSENSE_UPLOAD",nonce,flight:payload.flight,samples:payload.samples});
+      form.appendChild(input); document.body.append(iframe,form);
+      const timeout=setTimeout(()=>finish(new Error("Backend response timed out. Flight remains saved locally.")),60000);
+      function onMessage(event){
+        const data=event.data;
+        if(data && data.type==="FLIGHTSENSE_SYNC_RESULT" && data.nonce===nonce){
+          if(data.success) finish(null,data); else finish(new Error(data.message||"Backend rejected the upload"));
+        }
+      }
+      function finish(error,result){
+        clearTimeout(timeout);window.removeEventListener("message",onMessage);
+        form.remove();setTimeout(()=>iframe.remove(),1000);
+        error?reject(error):resolve(result);
+      }
+      window.addEventListener("message",onMessage);
+      form.submit();
+    });
+  }
+  async function syncPendingFlights(){
+    if(syncInProgress)return;
+    if(!navigator.onLine){setSyncStatus("Offline · records safely stored here",false);return;}
+    const backendUrl=localStorage.getItem(BACKEND_KEY);
+    if(!backendUrl){setSyncStatus("Set backend URL to enable cloud sync",false);return;}
+    syncInProgress=true;$("syncBtn").disabled=true;$("syncBtn").textContent="Syncing…";
+    try{
+      const all=await dbGetAll("flights");
+      const pending=all.filter(f=>f.status==="pending");
+      if(!pending.length){setSyncStatus("All completed flights are synced",true);return;}
+      let synced=0;
+      for(const flight of pending){
+        const records=await dbGetSamples(flight.id);
+        const cleanSamples=records.map(({id,flightId,index,...sample})=>sample);
+        const result=await uploadThroughForm(backendUrl,{flight,samples:cleanSamples});
+        if(!result.success) throw new Error(result.message||"Upload failed");
+        await dbPut("flights",{...flight,status:"synced",syncedAt:new Date().toISOString()});
+        synced++;
+        setSyncStatus(`Uploaded ${synced} of ${pending.length} flight(s)`,true);
+      }
+      setSyncStatus(`Cloud sync complete · ${synced} flight(s)`,true);
+    }catch(error){
+      console.error(error);setSyncStatus(`Sync failed · kept locally: ${error.message}`,false);
+    }finally{
+      syncInProgress=false;$("syncBtn").disabled=false;$("syncBtn").textContent="Sync now";
+      refreshLocalSummary();
+    }
+  }
+  async function refreshLocalSummary(){
+    try{
+      const flights=await dbGetAll("flights");
+      const pending=flights.filter(f=>f.status==="pending").length;
+      const samplesTotal=flights.reduce((n,f)=>n+(f.totalSamples||0),0);
+      if(!syncInProgress && pending) $("syncInfo").textContent=`${pending} flight(s) pending upload · ${samplesTotal} samples`;
+      else if(!syncInProgress && !pending && flights.length) $("syncInfo").textContent=`${flights.length} flight(s) stored · synced`;
+      else if(!flights.length) $("syncInfo").textContent="Local database ready · no flights yet";
+    }catch(error){$("syncInfo").textContent="Local database unavailable";}
+  }
+  function configureBackend(){
+    const current=localStorage.getItem(BACKEND_KEY)||window.FLIGHTSENSE_WEBAPP_URL||"";
+    const entered=prompt("Paste your deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec). Leave blank to disable cloud sync.",current);
+    if(entered===null)return;
+    const value=entered.trim();
+    if(!value){localStorage.removeItem(BACKEND_KEY);setSyncStatus("Cloud sync disabled · local only",false);return;}
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(value)){
+      alert("That URL does not look like a Google Apps Script Web App URL. It should end with /exec.");return;
+    }
+    localStorage.setItem(BACKEND_KEY,value);setSyncStatus("Backend URL saved · ready to sync",false);
+    if(navigator.onLine) syncPendingFlights();
+  }
+  async function exportCSV(){
+    let exportSamples=samples;
+    if(!exportSamples.length && currentFlightId===null){
+      const flights=await dbGetAll("flights");
+      const latest=flights.sort((a,b)=>String(b.startTime).localeCompare(String(a.startTime)))[0];
+      if(latest) exportSamples=await dbGetSamples(latest.id);
+    }
+    if(!exportSamples.length){alert("No GPS samples are saved yet. Start recording and allow location access first.");return;}
+    const headers=["timestamp","latitude","longitude","altitude","speed","heading","accuracy","altitudeAccuracy","verticalSpeed"];
+    const rows=exportSamples.map(s=>headers.map(k=>JSON.stringify(s[k]??"")).join(","));
+    const csv=[headers.join(","),...rows].join("\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=`flightsense-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function recoverInterruptedSessions(){
+    const flights=await dbGetAll("flights");
+    for(const flight of flights.filter(f=>f.status==="recording")){
+      const records=await dbGetSamples(flight.id);
+      const end=Date.now();
+      let recoveredDistance=0, recoveredMaxAltitude=null, recoveredMaxSpeed=0, previous=null;
+      for(const point of records){
+        if(Number.isFinite(point.altitude)) recoveredMaxAltitude=recoveredMaxAltitude===null?point.altitude:Math.max(recoveredMaxAltitude,point.altitude);
+        if(Number.isFinite(point.speed)) recoveredMaxSpeed=Math.max(recoveredMaxSpeed,point.speed*3.6);
+        if(previous){const gap=haversine(previous,point);if(gap<5)recoveredDistance+=gap;}
+        previous=point;
+      }
+      await dbPut("flights",{...flight,endTime:new Date(end).toISOString(),durationSeconds:Math.max(0,Math.floor((end-Date.parse(flight.startTime))/1000)),distanceKm:Number(recoveredDistance.toFixed(4)),maxAltitude:recoveredMaxAltitude,maxSpeed:Number(recoveredMaxSpeed.toFixed(2)),totalSamples:records.length,status:"pending",interrupted:true});
+    }
+  }
+  $("recordBtn").addEventListener("click",async()=>{
+    try{if(recording) await stopRecording();else await startRecording();}
+    catch(error){console.error(error);alert(`Flight recorder error: ${error.message}`);}
+  });
+  $("exportBtn").addEventListener("click",exportCSV);
+  $("refreshBtn").addEventListener("click",refreshGPS);
+  $("backendBtn").addEventListener("click",configureBackend);
+  $("syncBtn").addEventListener("click",syncPendingFlights);
+  $("northMode").addEventListener("click",()=>{
+    mapMode="north";$("northMode").classList.add("active");$("trackMode").classList.remove("active");
+    $("mapModeLabel").textContent="NORTH UP";$("mapStage").querySelector(".map-art").style.transform=`scale(${zoom}) rotate(0deg)`;
+  });
+  $("trackMode").addEventListener("click",()=>{
+    mapMode="track";$("trackMode").classList.add("active");$("northMode").classList.remove("active");
+    $("mapModeLabel").textContent="TRACK UP";$("mapStage").querySelector(".map-art").style.transform=`scale(${zoom}) rotate(${-currentHeading}deg)`;
+  });
+  $("centerBtn").addEventListener("click",()=>{$("aircraft").style.left="50%";$("aircraft").style.top="50%";});
+  $("zoomIn").addEventListener("click",()=>{zoom=Math.min(1.5,zoom+.1);$("mapStage").querySelector(".map-art").style.transform=`scale(${zoom}) rotate(${mapMode==="track"?-currentHeading:0}deg)`;});
+  $("zoomOut").addEventListener("click",()=>{zoom=Math.max(.8,zoom-.1);$("mapStage").querySelector(".map-art").style.transform=`scale(${zoom}) rotate(${mapMode==="track"?-currentHeading:0}deg)`;});
+  if("DeviceOrientationEvent" in window){
+    const orientationHandler=e=>{
+      if((!lastPosition || !Number.isFinite(lastPosition.speed) || lastPosition.speed<2) && Number.isFinite(e.webkitCompassHeading)){
+        updateHeading(e.webkitCompassHeading);$("motionStatus").textContent="Compass available";$("motionLight").classList.add("on");
+      }
+    };
+    if(typeof DeviceOrientationEvent.requestPermission==="function"){
+      $("motionStatus").textContent="Tap page to request permission";
+      document.addEventListener("click",async()=>{
+        try{const permission=await DeviceOrientationEvent.requestPermission();if(permission==="granted")window.addEventListener("deviceorientation",orientationHandler);}
+        catch(e){$("motionStatus").textContent="Permission unavailable";}
+      },{once:true});
+    }else{window.addEventListener("deviceorientation",orientationHandler);$("motionStatus").textContent="Checking device";}
+  }else{$("motionStatus").textContent="Not supported";}
+
+  window.addEventListener("online",()=>{setSyncStatus("Internet restored · checking pending flights",false);syncPendingFlights();});
+  window.addEventListener("offline",()=>setSyncStatus("Offline · records remain on this device",false));
+  setInterval(()=>{if(navigator.onLine)syncPendingFlights();},60000);
+
+  dbReady=openDatabase().then(async database=>{
+    db=database;
+    await recoverInterruptedSessions();
+    await refreshLocalSummary();
+    if(navigator.onLine && localStorage.getItem(BACKEND_KEY)) syncPendingFlights();
+    else if(!navigator.onLine) setSyncStatus("Offline · records remain on this device",false);
+    return database;
+  }).catch(error=>{
+    console.error(error);setSyncStatus("IndexedDB unavailable · check browser storage",false);
+    alert("FlightSense could not open its local database. Please use a modern browser and allow site storage.");
+    throw error;
+  });
+  startGPS();
+})();
+</script>
+</body>
+</html>
